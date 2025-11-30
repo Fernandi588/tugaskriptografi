@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>CRUD MySQL + Stream XOR</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        /* (STYLING SAMA SEPERTI SEBELUMNYA) */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+        body { background: #f3f4f6; color: #111827; }
+        .container {
+            max-width: 900px;
+            margin: 30px auto;
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 24px 28px 32px;
+            box-shadow: 0 15px 40px rgba(15, 23, 42, 0.08);
+        }
+        h1 { font-size: 26px; margin-bottom: 6px; }
+        .subtitle { color: #6b7280; margin-bottom: 20px; font-size: 14px; }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-size: 11px;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+        .badge span.icon {
+            width: 16px; height: 16px; border-radius: 999px;
+            background: #dbeafe;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 10px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr);
+            gap: 24px;
+        }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+        .card {
+            border-radius: 14px;
+            border: 1px solid #e5e7eb;
+            padding: 18px 18px 20px;
+            background: #f9fafb;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 12px;
+        }
+        .card-title { font-size: 16px; font-weight: 600; }
+        .card-caption { font-size: 12px; color: #6b7280; }
+        .form-group { margin-bottom: 12px; }
+        label {
+            display: block; font-size: 12px; font-weight: 500;
+            margin-bottom: 4px; color: #374151;
+        }
+        input[type="text"], input[type="email"], textarea {
+            width: 100%; padding: 8px 10px; border-radius: 9px;
+            border: 1px solid #d1d5db; font-size: 13px;
+            outline: none; background: #ffffff;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        input[type="text"]:focus, input[type="email"]:focus, textarea:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.2);
+        }
+        textarea { resize: vertical; min-height: 60px; }
+        .helper { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+        .btn-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+        .btn {
+            border: none; border-radius: 999px; padding: 7px 14px;
+            font-size: 12px; cursor: pointer; display: inline-flex;
+            align-items: center; gap: 6px;
+            transition: transform 0.05s ease, box-shadow 0.1s ease, background 0.1s ease;
+        }
+        .btn-primary {
+            background: #2563eb; color: #ffffff;
+            box-shadow: 0 10px 20px rgba(37, 99, 235, 0.35);
+        }
+        .btn-primary:hover {
+            background: #1d4ed8;
+            transform: translateY(-1px);
+            box-shadow: 0 12px 22px rgba(37, 99, 235, 0.4);
+        }
+        .btn-secondary { background: #e5e7eb; color: #111827; }
+        .btn-secondary:hover { background: #d1d5db; }
+        .btn-danger { background: #ef4444; color: #ffffff; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-icon { font-size: 13px; }
+        table {
+            width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px;
+        }
+        thead { background: #f3f4f6; }
+        th, td {
+            padding: 8px 10px; border-bottom: 1px solid #e5e7eb;
+            text-align: left; vertical-align: top;
+        }
+        th {
+            font-size: 11px; text-transform: uppercase;
+            letter-spacing: 0.08em; color: #6b7280;
+        }
+        tbody tr:hover { background: #f9fafb; }
+        .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+        .pill {
+            display: inline-flex; padding: 3px 8px; border-radius: 999px;
+            font-size: 10px; background: #ecfeff; color: #0891b2;
+        }
+        .footer-note {
+            margin-top: 16px; font-size: 11px; color: #9ca3af;
+        }
+        .footer-note code {
+            background: #111827; color: #f9fafb;
+            padding: 3px 6px; border-radius: 5px;
+        }
+        .flash {
+            padding: 8px 10px; border-radius: 10px; font-size: 12px; margin-bottom: 10px;
+        }
+        .flash-success { background: #dcfce7; color: #166534; }
+        .flash-error { background: #fee2e2; color: #b91c1c; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="badge">
+        <span class="icon">🔐</span>
+        <span>DEMO CRUD • STREAM XOR • MYSQL</span>
+    </div>
+
+    <h1>Manajemen User</h1>
+    <p class="subtitle">
+        Simulasi CRUD dengan penyimpanan <strong>secret_note</strong> terenkripsi menggunakan
+        <strong>Stream XOR</strong> di database MySQL.
+    </p>
+
+    <!-- Flash message dari Flask -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="flash flash-{{ category }}">
+              {{ msg }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="grid">
+        <!-- KIRI: FORM -->
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">
+                        {% if user_to_edit %}
+                            Edit User #{{ user_to_edit.id }}
+                        {% else %}
+                            Form User
+                        {% endif %}
+                    </div>
+                    <div class="card-caption">
+                        {% if user_to_edit %}
+                            Mode edit: data akan di-update.
+                        {% else %}
+                            Create / Update data user
+                        {% endif %}
+                    </div>
+                </div>
+                <span class="pill">Field terenkripsi: secret_note</span>
+            </div>
+
+            <form method="post" action="{{ url_for('save_user') }}">
+                <div class="form-group">
+                    <label for="id">ID (untuk Update)</label>
+                    <input
+                        type="text"
+                        id="id"
+                        name="id"
+                        placeholder="Kosongkan untuk Create baru"
+                        value="{{ user_to_edit.id if user_to_edit else '' }}"
+                    >
+                    <div class="helper">Isi ID hanya jika ingin <strong>update</strong> data user.</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="name">Nama</label>
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        placeholder="Nama lengkap user"
+                        required
+                        value="{{ user_to_edit.name if user_to_edit else '' }}"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="email@contoh.com"
+                        required
+                        value="{{ user_to_edit.email if user_to_edit else '' }}"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="secret_note">Catatan Rahasia</label>
+                    <textarea
+                        id="secret_note"
+                        name="secret_note"
+                        placeholder="Isi catatan rahasia yang akan dienkripsi di database..."
+                        required
+                    >{{ user_to_edit.secret_note if user_to_edit else '' }}</textarea>
+                    <div class="helper">
+                        Teks di sini akan di-enkripsi dengan <strong>XOR stream</strong> sebelum disimpan ke MySQL.
+                    </div>
+                </div>
+
+                <div class="btn-row">
+                    <button type="submit" name="action" value="create" class="btn btn-primary">
+                        <span class="btn-icon">➕</span> Simpan (Create)
+                    </button>
+                    <button type="submit" name="action" value="update" class="btn btn-secondary">
+                        <span class="btn-icon">✏️</span> Update (by ID)
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- KANAN: TABEL USER -->
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">Daftar User</div>
+                    <div class="card-caption">Hasil pembacaan data dari tabel <code>users</code></div>
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nama &amp; Email</th>
+                    <th>Catatan (plaintext)</th>
+                    <th>Dibuat</th>
+                    <th>Aksi</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% if users %}
+                    {% for u in users %}
+                        <tr>
+                            <td>{{ u.id }}</td>
+                            <td>
+                                <strong>{{ u.name }}</strong><br>
+                                <span style="font-size: 11px; color:#6b7280;">{{ u.email }}</span>
+                            </td>
+                            <td>
+                                {{ u.secret_note }}<br>
+                                <span class="helper">Tersimpan terenkripsi di MySQL.</span>
+                            </td>
+                            <td>{{ u.created_at }}</td>
+                            <td>
+                                <div class="actions">
+                                    <!-- Tombol Edit: reload halaman dengan ?edit_id= -->
+                                    <a href="{{ url_for('index') }}?edit_id={{ u.id }}">
+                                        <button class="btn btn-secondary" type="button">
+                                            ✏️ Edit
+                                        </button>
+                                    </a>
+
+                                    <!-- Tombol Delete: POST ke /delete/<id> -->
+                                    <form method="post" action="{{ url_for('delete', user_id=u.id) }}" style="display:inline;">
+                                        <button class="btn btn-danger" type="submit" onclick="return confirm('Yakin hapus user #{{ u.id }}?');">
+                                            🗑 Hapus
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="5">Belum ada data user.</td>
+                    </tr>
+                {% endif %}
+                </tbody>
+            </table>
+
+            <p class="footer-note">
+                Di kode Python, data pada kolom <code>secret_note</code> sebenarnya tersimpan sebagai
+                <strong>VARBINARY</strong> hasil XOR encryption, lalu didekripsi kembali sebelum ditampilkan di sini.
+            </p>
+        </div>
+    </div>
+</div>
+</body>
+</html>
